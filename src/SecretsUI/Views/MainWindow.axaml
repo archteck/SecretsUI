@@ -1,0 +1,247 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SecretsUI.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+        x:Class="SecretsUI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/secretsui.ico"
+        Width="1100"
+        Height="700"
+        MinWidth="820"
+        MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Title="{x:Static vm:MainWindowViewModel.WindowTitle}">
+    <Design.DataContext>
+        <vm:MainWindowViewModel />
+    </Design.DataContext>
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+        <KeyBinding Gesture="F5" Command="{Binding ScanCommand}" />
+    </Window.KeyBindings>
+    <Window.Styles>
+        <Style Selector="TextBlock.Hint">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForegroundBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.Section">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForegroundBrush}" />
+            <Setter Property="Margin" Value="0,10,0,4" />
+        </Style>
+        <Style Selector="TextBox.Mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="TextBlock.Mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace" />
+        </Style>
+        <Style Selector="TextBlock.bad">
+            <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+        </Style>
+        <Style Selector="Border.Banner">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style Selector="Border.Card">
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        </Style>
+        <Style Selector="ListBox.Stores > ListBoxItem">
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+        <Style Selector="Button.Small, ToggleButton.Small">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="_Scan again" Command="{Binding ScanCommand}" InputGesture="F5" />
+                <MenuItem Header="_Save secrets" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" IsEnabled="{Binding CanSave}" />
+                <MenuItem Header="_Revert" Command="{Binding RevertCommand}" IsEnabled="{Binding HasStore}" />
+                <MenuItem Header="_Open secrets folder" Click="OpenFolder_OnClick" />
+                <Separator />
+                <MenuItem Header="E_xit" Click="Exit_OnClick" />
+            </MenuItem>
+            <MenuItem Header="_Edit">
+                <MenuItem Header="Show _values" ToggleType="CheckBox" IsChecked="{Binding ShowValues}" IsEnabled="{Binding HasStore}" />
+                <Separator />
+                <MenuItem Header="Copy as _JSON (appsettings)" Click="CopyJson_OnClick" IsEnabled="{Binding HasEntries}" />
+                <MenuItem Header="Copy as _environment variables" Click="CopyEnv_OnClick" IsEnabled="{Binding HasEntries}" />
+            </MenuItem>
+            <MenuItem Header="_Help">
+                <MenuItem Header="_Check for updates" Command="{Binding CheckForAppUpdateCommand}" />
+                <MenuItem Header="Update and _relaunch" Command="{Binding DownloadAndRunUpdateCommand}" IsEnabled="{Binding CanDownloadAppUpdate}" />
+            </MenuItem>
+        </Menu>
+
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource StatusBarBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0">
+            <Grid>
+                <TextBlock Text="{Binding StatusMessage}" Margin="10,5" TextTrimming="CharacterEllipsis" />
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}"
+                             VerticalAlignment="Top" Height="2" MinHeight="2" />
+            </Grid>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Classes="Banner" Margin="12,12,12,0" IsVisible="{Binding IsUpdateAvailable}"
+                Background="{DynamicResource InfoBackgroundBrush}" BorderBrush="{DynamicResource InfoBorderBrush}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock VerticalAlignment="Center" Text="{Binding UpdateBannerText}" />
+                <Button Grid.Column="1" Command="{Binding DownloadAndRunUpdateCommand}"
+                        IsEnabled="{Binding CanDownloadAppUpdate}">Update and relaunch</Button>
+            </Grid>
+        </Border>
+
+        <Grid ColumnDefinitions="340,6,*" Margin="12">
+            <!-- Left: projects and stores -->
+            <DockPanel Grid.Column="0">
+                <StackPanel DockPanel.Dock="Top" Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Text="{Binding ProjectRoot}" PlaceholderText="Folder that holds your repositories" />
+                        <Button Grid.Column="1" Margin="6,0,0,0" Click="BrowseRoot_OnClick" ToolTip.Tip="Pick a folder">...</Button>
+                        <Button Grid.Column="2" Margin="6,0,0,0" Classes="accent" Command="{Binding ScanCommand}"
+                                ToolTip.Tip="Find projects with a UserSecretsId (F5)">Scan</Button>
+                    </Grid>
+                    <TextBox Text="{Binding StoreFilter}" PlaceholderText="Filter projects" />
+                    <CheckBox IsChecked="{Binding ShowAllProjects}">Show projects without user secrets</CheckBox>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Classes="Hint" TextWrapping="Wrap" Margin="0,8,0,0" Text="{Binding ScanSummary}" />
+                <ListBox Classes="Stores" Margin="0,8,0,0" ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StoreItemViewModel">
+                            <StackPanel Spacing="1" ToolTip.Tip="{Binding SecretsPath}">
+                                <TextBlock Classes="Section" Margin="0,4,0,6" IsVisible="{Binding IsFirstOrphan}"
+                                           Text="OTHER SECRET STORES" />
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Hint" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Classes="Hint" Text="{Binding CountText}" />
+                                    <TextBlock Classes="Hint" Text="{Binding SharedText}" FontStyle="Italic" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="6" Background="Transparent" ResizeDirection="Columns" />
+
+            <!-- Right: the open store -->
+            <TextBlock Grid.Column="2" Classes="Hint" FontSize="14" Margin="16,0" TextWrapping="Wrap"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding !HasStore}"
+                       Text="Pick a project on the left to see its user secrets." />
+
+            <DockPanel Grid.Column="2" Margin="8,0,0,0" IsVisible="{Binding HasStore}">
+                <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,10">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock Text="{Binding StoreTitle}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1" Classes="Small" Margin="6,0,0,0" Click="OpenFolder_OnClick"
+                                IsVisible="{Binding StorePath, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                ToolTip.Tip="Open the folder that holds secrets.json">Open folder</Button>
+                        <Button Grid.Column="2" Classes="Small" Margin="6,0,0,0" Command="{Binding DeleteStoreCommand}"
+                                IsVisible="{Binding OpenStore.IsOrphan, FallbackValue=False}"
+                                ToolTip.Tip="Delete this store: no scanned project uses it">Delete store...</Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" Text="{Binding StoreDetails}" TextWrapping="Wrap" />
+                    <SelectableTextBlock Classes="Hint" FontSize="12" Foreground="{DynamicResource SubtleForegroundBrush}"
+                                         Text="{Binding StorePath}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border DockPanel.Dock="Top" Classes="Banner" IsVisible="{Binding StoreError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Background="{DynamicResource WarningBackgroundBrush}" BorderBrush="{DynamicResource WarningBorderBrush}">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundBrush}" Text="{Binding StoreError}" />
+                </Border>
+
+                <Border DockPanel.Dock="Top" Classes="Banner" IsVisible="{Binding StoreWarnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Background="{DynamicResource WarningBackgroundBrush}" BorderBrush="{DynamicResource WarningBorderBrush}">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundBrush}" Text="{Binding StoreWarnings}" />
+                </Border>
+
+                <Border DockPanel.Dock="Top" Classes="Card" IsVisible="{Binding NeedsUserSecretsId}">
+                    <StackPanel Spacing="8">
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="This project has no UserSecretsId, so .NET doesn't load user secrets for it. Add one to the project file to start (same as 'dotnet user-secrets init')." />
+                        <Button Classes="accent" Command="{Binding EnableUserSecretsCommand}">Enable user secrets</Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Toolbar -->
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,8" IsVisible="{Binding CanEdit}">
+                    <TextBox Text="{Binding EntryFilter}" PlaceholderText="Filter by name" />
+                    <ToggleSwitch Grid.Column="1" Margin="12,0,0,0" IsChecked="{Binding ShowValues}"
+                                  OnContent="Values shown" OffContent="Values hidden" />
+                    <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding RevertCommand}" IsEnabled="{Binding IsDirty}"
+                            ToolTip.Tip="Drop the changes and read secrets.json again">Revert</Button>
+                    <Button Grid.Column="3" Margin="8,0,0,0" Classes="accent" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}"
+                            ToolTip.Tip="Write secrets.json (Ctrl+S)">Save</Button>
+                </Grid>
+
+                <!-- Add a secret -->
+                <Border DockPanel.Dock="Bottom" Classes="Card" Margin="0,8,0,0" IsVisible="{Binding CanEdit}">
+                    <Grid ColumnDefinitions="1.1*,6,1.4*,Auto" RowDefinitions="Auto,Auto">
+                        <TextBlock Grid.ColumnSpan="4" Classes="Hint" Margin="0,0,0,6"
+                                   Text="Add a secret. Use ':' for sections, e.g. ConnectionStrings:Default. An existing name gets the new value." />
+                        <TextBox Grid.Row="1" Classes="Mono" Text="{Binding NewKey}" PlaceholderText="Name">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding AddSecretCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <TextBox Grid.Row="1" Grid.Column="2" Classes="Mono" Text="{Binding NewValue}" PlaceholderText="Value"
+                                 PasswordChar="●" RevealPassword="{Binding ShowValues}">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding AddSecretCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Row="1" Grid.Column="3" Margin="8,0,0,0" Command="{Binding AddSecretCommand}">Add</Button>
+                    </Grid>
+                </Border>
+
+                <Border DockPanel.Dock="Bottom" Classes="Banner" Margin="0,8,0,0"
+                        IsVisible="{Binding ValidationError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Background="{DynamicResource WarningBackgroundBrush}" BorderBrush="{DynamicResource WarningBorderBrush}">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundBrush}"
+                               Text="{Binding ValidationError, StringFormat='Can\'t save yet: {0}'}" />
+                </Border>
+
+                <TextBlock DockPanel.Dock="Top" Classes="Section" Margin="0,0,0,4" Text="{Binding EntriesSummary}" />
+
+                <ScrollViewer IsVisible="{Binding CanEdit}">
+                    <ItemsControl x:Name="EntryList" ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SecretEntryViewModel">
+                                <Grid ColumnDefinitions="1.1*,6,1.4*,Auto,Auto,Auto" Margin="0,0,4,6" IsVisible="{Binding IsVisible}">
+                                    <TextBox Classes="Mono" Text="{Binding Key}" ToolTip.Tip="Name (':' separates sections)" />
+                                    <TextBox Grid.Column="2" Classes="Mono" Text="{Binding Value}"
+                                             PasswordChar="●" RevealPassword="{Binding IsRevealed}" />
+                                    <ToggleButton Grid.Column="3" Classes="Small" Margin="6,0,0,0" IsChecked="{Binding IsRevealed}"
+                                                  ToolTip.Tip="Show or hide this value">
+                                        <Panel>
+                                            <TextBlock Text="Show" IsVisible="{Binding !IsRevealed}" />
+                                            <TextBlock Text="Hide" IsVisible="{Binding IsRevealed}" />
+                                        </Panel>
+                                    </ToggleButton>
+                                    <Button Grid.Column="4" Classes="Small" Margin="4,0,0,0" Click="CopyValue_OnClick"
+                                            ToolTip.Tip="Copy the value without showing it">Copy</Button>
+                                    <Button Grid.Column="5" Classes="Small" Margin="4,0,0,0"
+                                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RemoveSecretCommand, FallbackValue={x:Null}}"
+                                            CommandParameter="{Binding}" ToolTip.Tip="Remove this secret">Remove</Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>
