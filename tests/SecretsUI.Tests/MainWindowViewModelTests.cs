@@ -69,6 +69,24 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task HidesStoresOfProjectsNotInTheFolderAndRemembers()
+    {
+        var vm = await ScannedAsync();
+
+        vm.ShowOtherStores = false;
+
+        Assert.Equal(["Bookstore.Api", "Bookstore.Worker"], vm.Stores.Select(s => s.Title));
+
+        var again = Create();
+        await again.InitializeAsync();
+        Assert.False(again.ShowOtherStores);
+        Assert.DoesNotContain(again.Stores, s => s.IsOrphan);
+
+        again.ShowOtherStores = true;
+        Assert.Contains(again.Stores, s => s.Title == OrphanId);
+    }
+
+    [Fact]
     public async Task OpensWithValuesHidden()
     {
         var vm = await ScannedAsync();

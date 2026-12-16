@@ -14,6 +14,9 @@ public sealed class AppSettings
 
     /// <summary>List projects that have no UserSecretsId too.</summary>
     public bool ShowAllProjects { get; set; }
+
+    /// <summary>Hide the secret stores that no project in the scanned folder uses.</summary>
+    public bool HideOtherStores { get; set; }
 }
 
 [JsonSerializable(typeof(AppSettings))]
