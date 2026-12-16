@@ -115,6 +115,8 @@
                     </Grid>
                     <TextBox Text="{Binding StoreFilter}" PlaceholderText="Filter projects" />
                     <CheckBox IsChecked="{Binding ShowAllProjects}">Show projects without user secrets</CheckBox>
+                    <CheckBox IsChecked="{Binding ShowOtherStores}"
+                              ToolTip.Tip="Secret stores in the user secrets folder that no project in this folder uses">Show stores of projects not in this folder</CheckBox>
                 </StackPanel>
                 <TextBlock DockPanel.Dock="Bottom" Classes="Hint" TextWrapping="Wrap" Margin="0,8,0,0" Text="{Binding ScanSummary}" />
                 <ListBox Classes="Stores" Margin="0,8,0,0" ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}">

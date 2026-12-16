@@ -68,6 +68,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string? _projectRoot;
     [ObservableProperty] private string? _storeFilter;
     [ObservableProperty] private bool _showAllProjects;
+    [ObservableProperty] private bool _showOtherStores = true;
     [ObservableProperty] private string _scanSummary = "Scan a folder that holds your repositories to find projects that use user secrets.";
     [ObservableProperty] private StoreItemViewModel? _selectedStore;
 
@@ -115,6 +116,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _settings = _settingsStore.Load();
         _restoringSettings = true;
         ShowAllProjects = _settings.ShowAllProjects;
+        ShowOtherStores = !_settings.HideOtherStores;
         _restoringSettings = false;
         ProjectRoot = _settings.ProjectRoot;
         await ScanAsync();
@@ -240,6 +242,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         RebuildList();
     }
 
+    partial void OnShowOtherStoresChanged(bool value)
+    {
+        if (!_restoringSettings)
+        {
+            _settings.HideOtherStores = !value;
+            _settingsStore.Save(_settings);
+        }
+
+        RebuildList();
+    }
+
     private void RebuildList()
     {
         var selected = SelectedStore;
@@ -249,6 +262,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             Stores.Clear();
             var firstOrphan = true;
             foreach (var item in _allItems.Where(i => (ShowAllProjects || i.CanHoldSecrets || i.Project?.Problem is not null)
+                                                      && (ShowOtherStores || !i.IsOrphan)
                                                       && i.Matches(StoreFilter)))
             {
                 item.IsFirstOrphan = item.IsOrphan && firstOrphan;

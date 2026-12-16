@@ -7,7 +7,7 @@ Desktop app (Avalonia, .NET 11) to see and edit .NET [user secrets](https://lear
 ## What it does
 
 - **Finds your projects**: scans a folder of repositories for `.csproj`, `.fsproj` and `.vbproj` files (skipping `bin`, `obj`, `node_modules` and hidden folders) and reads each one's `UserSecretsId`, from the project file or the nearest `Directory.Build.props`. Projects that share an id are flagged, because they read the same secrets.
-- **Other secret stores**: lists the folders in the user secrets folder that no scanned project uses, left behind by old or deleted projects, so you can look at them and delete them.
+- **Other secret stores**: lists the folders in the user secrets folder that no scanned project uses, left behind by old or deleted projects, so you can look at them and delete them. Untick *Show stores of projects not in this folder* to see only the scanned folder's projects.
 - **Edits secrets**: add, rename, change and remove secrets, then *Save* (Ctrl+S) or *Revert*. Values stay hidden until you choose *Show* on one secret or *Values hidden* for all of them; *Copy* puts a value on the clipboard without showing it. The app asks before it leaves a store with unsaved changes.
 - **Enable user secrets**: for a project without a `UserSecretsId`, adds one to the project file, like `dotnet user-secrets init`, keeping the file's formatting.
 - **Copy as JSON or environment variables** (*Edit* menu): the secrets nested as they would be in `appsettings.json`, or as `Section__Key=value` lines for Docker or a shell.
