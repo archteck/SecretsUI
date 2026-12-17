@@ -1,5 +1,9 @@
 # SecretsUI
 
+> [!IMPORTANT]
+> **SecretsUI is now part of [DevToolsHub](https://github.com/archteck/DevToolsHub)**, as the *User secrets* tool, and this repository is archived.
+> The releases below still work, but new features and fixes only go to DevToolsHub. DevToolsHub reads your SecretsUI settings the first time you open the tool.
+
 Desktop app (Avalonia, .NET 11) to see and edit .NET [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) without hunting for `secrets.json` files or typing `dotnet user-secrets set` over and over.
 
 ![Secrets of a project, values hidden](docs/images/secrets.png)
